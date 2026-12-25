@@ -170,6 +170,13 @@ tr[data-pick]{cursor:pointer}tr.sel{background:var(--soft)}
  .fcols{grid-template-columns:1fr 1fr}.req dl{grid-template-columns:1fr 1fr}.legal,.adm{grid-template-columns:minmax(0,1fr)}.tg{position:static;order:-1}.legal nav{display:flex;flex-wrap:wrap;gap:0 18px}
  .reel{grid-auto-columns:38%}
 }
+@media(max-width:1080px){
+ .top{background:none;pointer-events:none}.bar,.quick,.mob{pointer-events:auto}
+ .bar,.quick{position:relative;z-index:1}.bar{z-index:3}.mob.open{z-index:2}
+ .bar::before,.quick::before{content:"";position:absolute;z-index:-1;inset:0 calc(var(--pad)*-1);background:var(--paper)}
+ .quick{transition:transform .28s ease,visibility .28s}.stick{transition:top .28s ease}
+ .tuck .quick{transform:translateY(-100%);visibility:hidden}.tuck .stick{top:63px}
+}
 @media(max-width:720px){
  html{scroll-padding-top:126px}
  .pause img{aspect-ratio:1.15}.after{flex-direction:column;align-items:flex-start}
@@ -781,6 +788,14 @@ function chrome(){
  <details><summary>${L('Авторы фотографий','Fotoğraf kaynakları','Photo credits')}</summary><p>${L('Фото VISIT','VISIT fotoğrafları','VISIT photos')}: <a href="${SITE.map}" target="_blank" rel="noopener">Google Maps</a>, <a href="${SITE.yandex}" target="_blank" rel="noopener">Yandex Maps</a>. ${L('Иллюстрации','Temsili görseller','Illustrative images')}: AI, <a href="https://unsplash.com/" target="_blank" rel="noopener">Unsplash</a>. Wikimedia Commons (${L('обрезаны и сжаты','kırpılmış ve sıkıştırılmış','cropped and compressed')}): ${CREDITS.map(([n,a,file,l])=>`<a href="https://commons.wikimedia.org/wiki/File:${file}" target="_blank" rel="noopener">${n}, ${a}</a> (<a href="https://creativecommons.org/licenses/${l}/" target="_blank" rel="noopener">CC ${l.replace('/',' ').toUpperCase()}</a>)`).join('; ')}.</p></details>`;
 }
 const setLang=o=>{$('.lang')?.classList.toggle('open',o);$('.lang .cur')?.setAttribute('aria-expanded',o)};
+/* телефон: строка с разделами уезжает под шапку при скролле вниз и возвращается при скролле вверх */
+const tuck=o=>document.body.classList.toggle('tuck',o);
+let lastY=0;
+addEventListener('scroll',()=>{
+ const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight));
+ if(y<60)tuck(false);else if(Math.abs(y-lastY)<8)return;else tuck(y>lastY&&!$('.mob.open'));
+ lastY=y;
+},{passive:true});
 const closeMob=()=>{$('.mob')?.classList.remove('open');$('.burger')?.setAttribute('aria-expanded','false')};
 const P404=()=>`<section class="empty" style="border:0"><h1>404</h1><p class="lead">${L('Такой страницы нет.','Böyle bir sayfa yok.','This page does not exist.')}</p><a class="btn" href="${U('/')}">${L('На главную','Ana sayfa','Home')}</a></section>`;
 function page(){
@@ -802,7 +817,7 @@ document.addEventListener('click',ev=>{
  const d=b.dataset;
  if('closedoc'in d)$('#doc').close();
  else if(b.id==='close')dlg.close();
- else if(b.classList.contains('burger')){const o=$('.mob').classList.toggle('open');b.setAttribute('aria-expanded',o)}
+ else if(b.classList.contains('burger')){const o=$('.mob').classList.toggle('open');if(o)tuck(false);b.setAttribute('aria-expanded',o)}
  else if(b.matches('.lang .cur')){const o=!$('.lang').classList.contains('open');closeMob();setLang(o)}
  else if('lang'in d){lang=d.lang;store.set('lang',lang);const y=scrollY;page();scrollTo(0,y);$('.lang .cur').focus({preventScroll:true})}
  else if('inc'in d)change(d.inc,1);else if('dec'in d)change(d.dec,-1);
